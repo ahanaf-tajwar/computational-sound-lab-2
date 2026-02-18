@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 2 - Synthesis Keyboard</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #fff; }
+        h3 { margin: 0 0 12px 0; color: #e94560; }
+
+        .instructions {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .key-row {
+            font-family: monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+        .sharp { color: #0f4c75; }
+        kbd {
+            background: #333;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+        }
+
+        /* Top controls row */
+        .top-controls {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .top-controls label {
+            font-weight: bold;
+        }
+        .top-controls select {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background: #333;
+            color: #eee;
+            cursor: pointer;
+        }
+        .top-controls select:hover { background: #444; }
+
+        /* Parameter panels */
+        .params-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        @media (max-width: 600px) {
+            .params-container { grid-template-columns: 1fr; }
+        }
+        .param-panel {
+            background: #16213e;
+            padding: 18px;
+            border-radius: 8px;
+        }
+        .param-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+        }
+        .param-row label {
+            min-width: 80px;
+            font-size: 13px;
+            color: #aab;
+        }
+        .param-row input[type="range"] {
+            flex: 1;
+            accent-color: #e94560;
+            cursor: pointer;
+        }
+        .param-row .value {
+            min-width: 50px;
+            text-align: right;
+            font-family: monospace;
+            font-size: 13px;
+            color: #e94560;
+        }
+
+        /* Mode-specific panels: hidden by default */
+        .mode-panel { display: none; }
+        .mode-panel.active { display: block; }
+
+        /* Visualizer */
+        .visualizer-container {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .visualizer-container h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+        #visualizer {
+            width: 100%;
+            height: 150px;
+            background: #0f0f1a;
+            border-radius: 4px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Synthesis Keyboard</h1>
+    
+    <!-- Mode & waveform selectors -->
+    <div class="top-controls">
+        <div class="control-group">
+            <label for="synthMode">Synth:</label>
+            <select id="synthMode">
+                <option value="additive">Additive</option>
+                <option value="am">AM</option>
+                <option value="fm">FM</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="waveform">Waveform:</label>
+            <select id="waveform">
+                <option value="sine">Sine</option>
+                <option value="sawtooth">Sawtooth</option>
+                <option value="square">Square</option>
+                <option value="triangle">Triangle</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Parameter controls -->
+    <div class="params-container">
+
+        <!-- ADSR (shared) -->
+        <div class="param-panel">
+            <h3>Envelope</h3>
+            <div class="param-row">
+                <label for="attack">Attack</label>
+                <input type="range" id="attack" min="0.005" max="0.5" step="0.005" value="0.02">
+                <span class="value" id="attackVal">0.02s</span>
+            </div>
+            <div class="param-row">
+                <label for="decay">Decay</label>
+                <input type="range" id="decay" min="0.01" max="0.5" step="0.01" value="0.1">
+                <span class="value" id="decayVal">0.10s</span>
+            </div>
+            <div class="param-row">
+                <label for="sustain">Sustain</label>
+                <input type="range" id="sustain" min="0.05" max="1.0" step="0.05" value="0.7">
+                <span class="value" id="sustainVal">0.70</span>
+            </div>
+            <div class="param-row">
+                <label for="release">Release</label>
+                <input type="range" id="release" min="0.05" max="1.5" step="0.05" value="0.3">
+                <span class="value" id="releaseVal">0.30s</span>
+            </div>
+        </div>
+
+        <!-- LFO (shared) -->
+        <div class="param-panel">
+            <h3>Vibrato LFO</h3>
+            <div class="param-row">
+                <label for="lfoRate">Rate</label>
+                <input type="range" id="lfoRate" min="0" max="20" step="0.5" value="5">
+                <span class="value" id="lfoRateVal">5.0 Hz</span>
+            </div>
+            <div class="param-row">
+                <label for="lfoDepth">Depth</label>
+                <input type="range" id="lfoDepth" min="0" max="50" step="1" value="10">
+                <span class="value" id="lfoDepthVal">10 Hz</span>
+            </div>
+        </div>
+
+        <!-- Additive-specific -->
+        <div class="param-panel mode-panel active" id="additiveParams">
+            <h3>Additive</h3>
+            <div class="param-row">
+                <label for="numPartials">Partials</label>
+                <input type="range" id="numPartials" min="3" max="12" step="1" value="5">
+                <span class="value" id="numPartialsVal">5</span>
+            </div>
+        </div>
+
+        <!-- AM-specific -->
+        <div class="param-panel mode-panel" id="amParams">
+            <h3>AM Synthesis</h3>
+            <div class="param-row">
+                <label for="amModFreq">Mod Freq</label>
+                <input type="range" id="amModFreq" min="1" max="500" step="1" value="80">
+                <span class="value" id="amModFreqVal">80 Hz</span>
+            </div>
+            <div class="param-row">
+                <label for="amDepth">Depth</label>
+                <input type="range" id="amDepth" min="0" max="1.0" step="0.05" value="0.5">
+                <span class="value" id="amDepthVal">0.50</span>
+            </div>
+        </div>
+
+        <!-- FM-specific -->
+        <div class="param-panel mode-panel" id="fmParams">
+            <h3>FM Synthesis</h3>
+            <div class="param-row">
+                <label for="fmRatio">C:M Ratio</label>
+                <input type="range" id="fmRatio" min="0.5" max="8" step="0.5" value="3">
+                <span class="value" id="fmRatioVal">1:3.0</span>
+            </div>
+            <div class="param-row">
+                <label for="fmIndex">Mod Index</label>
+                <input type="range" id="fmIndex" min="0" max="500" step="5" value="150">
+                <span class="value" id="fmIndexVal">150</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Visualizer -->
+    <div class="visualizer-container">
+        <h2>Frequency Visualizer</h2>
+        <canvas id="visualizer"></canvas>
+    </div>
+    
+    <!-- Keyboard instructions -->
+    <div class="instructions">
+        <h2>How to Play</h2>
+        <p>Press the keys on your keyboard to play notes. Click anywhere on the page first to enable audio.</p>
+        
+        <h3 style="color:#eee;">Lower Octave (Z row)</h3>
+        <div class="key-row">
+            <kbd>Z</kbd>=C, 
+            <kbd class="sharp">S</kbd>=C#, 
+            <kbd>X</kbd>=D, 
+            <kbd class="sharp">D</kbd>=D#, 
+            <kbd>C</kbd>=E, 
+            <kbd>V</kbd>=F, 
+            <kbd class="sharp">G</kbd>=F#, 
+            <kbd>B</kbd>=G, 
+            <kbd class="sharp">H</kbd>=G#, 
+            <kbd>N</kbd>=A, 
+            <kbd class="sharp">J</kbd>=A#, 
+            <kbd>M</kbd>=B
+        </div>
+        
+        <h3 style="color:#eee;">Upper Octave (Q row)</h3>
+        <div class="key-row">
+            <kbd>Q</kbd>=C, 
+            <kbd class="sharp">2</kbd>=C#, 
+            <kbd>W</kbd>=D, 
+            <kbd class="sharp">3</kbd>=D#, 
+            <kbd>E</kbd>=E, 
+            <kbd>R</kbd>=F, 
+            <kbd class="sharp">5</kbd>=F#, 
+            <kbd>T</kbd>=G, 
+            <kbd class="sharp">6</kbd>=G#, 
+            <kbd>Y</kbd>=A, 
+            <kbd class="sharp">7</kbd>=A#, 
+            <kbd>U</kbd>=B
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
